@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import {
   UNIFORM_PRESETS,
   UNIFORMS_BY_ID,
@@ -6,83 +5,105 @@ import {
   createHologramSvg
 } from '../utils/hologramAvatars.js';
 
-export default class AuthScene extends Phaser.Scene {
-  constructor() {
-    super({ key: 'AuthScene' });
-    this.orbitalGraphics = null;
+/**
+ * BSV BlueStar-01 Boarding Terminal (Pure Canvas Telemetry Backdrop + DOM Auth UI).
+ * Preserves 100% of the uniform selector, ARCHIVAL CREDITS, and GitHub link
+ * without competing with Three.js for WebGL contexts.
+ */
+export default class AuthScene {
+  constructor({ container, onComplete }) {
+    this.container = container;
+    this.onComplete = onComplete;
+    this.canvas = null;
+    this.ctx = null;
+    this.rafId = null;
     this.angleTick = 0;
+    this.disposed = false;
   }
 
-  create() {
+  mount() {
     const oldHud = document.getElementById('starship-hud');
     if (oldHud) oldHud.remove();
     const oldChat = document.getElementById('starship-chat-ui');
     if (oldChat) oldChat.remove();
     const oldModal = document.getElementById('logos-archive-modal');
     if (oldModal) oldModal.remove();
+    const oldOverlay = document.getElementById('bridge-3d-overlay');
+    if (oldOverlay) oldOverlay.remove();
 
-    const { width, height } = this.scale;
-    this.cameras.main.setBackgroundColor('#04070b');
+    this.canvas = document.createElement('canvas');
+    this.canvas.style.cssText = 'width:100%;height:100%;display:block;background:#04070b;';
+    this.container.innerHTML = '';
+    this.container.appendChild(this.canvas);
+    this.ctx = this.canvas.getContext('2d');
 
-    this.bgGrid = this.add.graphics();
-    this.drawTelemetryBackdrop(width, height);
-
-    this.orbitalGraphics = this.add.graphics();
-
-    this._onResize = (gameSize) => {
-      this.drawTelemetryBackdrop(gameSize.width, gameSize.height);
-    };
-    this.scale.on('resize', this._onResize);
-    this.events.once('shutdown', () => {
-      this.scale.off('resize', this._onResize);
-    });
+    this._onResize = () => this.resizeCanvas();
+    window.addEventListener('resize', this._onResize);
+    this.resizeCanvas();
 
     this.mountBoardingTerminal();
+    this.animate();
   }
 
-  drawTelemetryBackdrop(width, height) {
-    if (!this.bgGrid) return;
-    this.bgGrid.clear();
+  resizeCanvas() {
+    if (!this.canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = window.innerWidth * dpr;
+    this.canvas.height = window.innerHeight * dpr;
+    if (this.ctx) this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
 
-    this.bgGrid.lineStyle(1, 0x82a6ba, 0.05);
+  animate() {
+    if (this.disposed) return;
+    this.rafId = requestAnimationFrame(() => this.animate());
+    if (!this.ctx) return;
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const ctx = this.ctx;
+
+    ctx.fillStyle = '#04070b';
+    ctx.fillRect(0, 0, w, h);
+
+    // Architectural grid
+    ctx.strokeStyle = 'rgba(130, 166, 186, 0.05)';
+    ctx.lineWidth = 1;
     const step = 72;
-    for (let x = 0; x < width; x += step) {
-      this.bgGrid.lineBetween(x, 0, x, height);
+    ctx.beginPath();
+    for (let x = 0; x < w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
     }
-    for (let y = 0; y < height; y += step) {
-      this.bgGrid.lineBetween(0, y, width, y);
+    for (let y = 0; y < h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
     }
+    ctx.stroke();
 
-    this.bgGrid.fillStyle(0xdcf0f9, 0.18);
+    // Sparse starlight points
+    ctx.fillStyle = 'rgba(220, 240, 249, 0.18)';
     for (let i = 0; i < 48; i++) {
-      const sx = (i * 197) % Math.max(width, 300);
-      const sy = (i * 131) % Math.max(height, 300);
-      this.bgGrid.fillCircle(sx, sy, i % 4 === 0 ? 1.4 : 0.9);
+      const sx = (i * 197) % Math.max(w, 300);
+      const sy = (i * 131) % Math.max(h, 300);
+      ctx.beginPath();
+      ctx.arc(sx, sy, i % 4 === 0 ? 1.4 : 0.9, 0, Math.PI * 2);
+      ctx.fill();
     }
-  }
 
-  update() {
-    if (!this.orbitalGraphics) return;
-    const { width, height } = this.scale;
-    const cx = width / 2;
-    const cy = height / 2;
-
+    // Rotating orbital telemetry arc
+    const cx = w / 2;
+    const cy = h / 2;
     this.angleTick += 0.0035;
-    this.orbitalGraphics.clear();
 
-    this.orbitalGraphics.lineStyle(1, 0xb8d8e8, 0.09);
-    this.orbitalGraphics.strokeCircle(cx, cy, Math.min(width, height) * 0.42);
+    ctx.strokeStyle = 'rgba(184, 216, 232, 0.09)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.42, 0, Math.PI * 2);
+    ctx.stroke();
 
-    this.orbitalGraphics.lineStyle(1, 0xb8d8e8, 0.06);
-    this.orbitalGraphics.beginPath();
-    this.orbitalGraphics.arc(
-      cx,
-      cy,
-      Math.min(width, height) * 0.46,
-      this.angleTick,
-      this.angleTick + Math.PI * 1.15
-    );
-    this.orbitalGraphics.strokePath();
+    ctx.strokeStyle = 'rgba(184, 216, 232, 0.06)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.46, this.angleTick, this.angleTick + Math.PI * 1.15);
+    ctx.stroke();
   }
 
   mountBoardingTerminal() {
@@ -106,7 +127,7 @@ export default class AuthScene extends Phaser.Scene {
           </div>
 
           <h1 class="prom-title">BLUESTAR-01 BRIDGE</h1>
-          <div class="prom-subtitle">TACTICAL CIC HOLOTABLE &amp; AUTONOMOUS LOGICIAN DECK</div>
+          <div class="prom-subtitle">3D TACTICAL CIC HOLOTABLE &amp; AUTONOMOUS LOGICIAN DECK</div>
 
           <div class="prom-diag-strip">
             <div class="prom-diag-cell">
@@ -165,7 +186,7 @@ export default class AuthScene extends Phaser.Scene {
           </button>
 
           <div class="prom-auth-footer">
-            <span>ARCHIVAL CREDITS // BSV BLUESTAR-01 V1</span>
+            <span>ARCHIVAL CREDITS // BSV BLUESTAR-01 3D</span>
             <a
               href="https://github.com/AccessNotEssence"
               target="_blank"
@@ -221,6 +242,19 @@ export default class AuthScene extends Phaser.Scene {
       uniform: validUniform
     };
 
-    this.scene.start('StarshipLounge', { userProfile });
+    if (this.onComplete) {
+      this.onComplete(userProfile);
+    }
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    window.removeEventListener('resize', this._onResize);
+    if (this.canvas) {
+      this.canvas.remove();
+      this.canvas = null;
+    }
   }
 }

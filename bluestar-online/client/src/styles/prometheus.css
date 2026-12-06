@@ -581,6 +581,116 @@ body::after {
   border-color: var(--ice-bright);
 }
 
+/* ==========================================================================
+   3D BRIDGE PROJECTED OVERLAYS (NAMEPLATES, SPEECH BUBBLES, [E] PROMPT)
+   ========================================================================== */
+
+#bridge-3d-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.b3d-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  font-family: var(--font-tech);
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 2px 7px;
+  background: rgba(4, 8, 14, 0.76);
+  border: 1px solid rgba(168, 206, 226, 0.22);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.b3d-tag.is-clickable {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.b3d-tag.is-clickable:hover {
+  border-color: currentColor;
+  box-shadow: 0 0 12px rgba(220, 240, 249, 0.22);
+}
+
+.b3d-holo-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-tech);
+  font-size: 9px;
+  line-height: 1.45;
+  letter-spacing: 1.4px;
+  text-align: center;
+  color: var(--ice-bright);
+  background: rgba(5, 10, 18, 0.72);
+  border: 1px solid rgba(184, 216, 232, 0.36);
+  padding: 5px 10px;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.18s ease;
+}
+
+.b3d-holo-label:hover {
+  border-color: var(--ice-bright);
+  box-shadow: 0 0 16px rgba(184, 216, 232, 0.28);
+}
+
+.b3d-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, calc(-100% - 24px));
+  max-width: 240px;
+  min-width: 110px;
+  background: rgba(5, 9, 16, 0.93);
+  border: 1px solid var(--ice-primary);
+  padding: 7px 10px;
+  font-family: var(--font-tech);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+  border-radius: 3px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  word-break: break-word;
+}
+
+.b3d-interact-prompt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  font-family: var(--font-tech);
+  font-size: 10.5px;
+  letter-spacing: 1.3px;
+  padding: 5px 12px;
+  background: rgba(5, 10, 18, 0.94);
+  border: 1.2px solid var(--ice-bright);
+  color: var(--ice-bright);
+  border-radius: 3px;
+  box-shadow: 0 0 18px rgba(184, 216, 232, 0.24);
+  pointer-events: auto;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.b3d-interact-prompt:hover {
+  background: rgba(14, 25, 40, 0.96);
+  transform: translate(-50%, -100%) scale(1.05);
+}
+
 @media (max-width: 680px) {
   .prom-uniform-grid {
     grid-template-columns: 1fr;
