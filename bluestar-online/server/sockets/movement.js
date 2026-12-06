@@ -1,122 +1,147 @@
-// Pre-register Resident Agents into the global entities phase space
-const entities = {
-  "bot_godel_01": {
-    id: "bot_godel_01",
-    name: "Agent_Kurt_Godel",
-    type: "AGENT",
-    x: 380,
-    y: 280
-  },
-  "bot_neumann_02": {
-    id: "bot_neumann_02",
-    name: "Agent_Von_Neumann",
-    type: "AGENT",
-    x: 450,
-    y: 340
-  }
-};
-
+const entities = {};
 const loungeHistory = [];
 
-function initSockets(server) {
+const HULL_BOUNDS = {
+  minX: -84,
+  maxX: 884,
+  minY: 116,
+  maxY: 644
+};
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function resolveZone(x, y) {
+  if (x < 90 && y > 200 && y < 525) return 'CRYO_BAY';
+  if (x > 720 && y > 255 && y < 445) return 'AIRLOCK_A';
+  if (y < 205) return 'BOW_VIEWPORT';
+  if (Math.hypot(x - 400, y - 310) < 120) return 'LOGOS_HOLOTABLE';
+  if (Math.hypot(x - 255, y - 295) < 85) return 'SECTOR_ALPHA';
+  if (Math.hypot(x - 545, y - 325) < 85) return 'SECTOR_BETA';
+  return 'CIC_WALKWAY';
+}
+
+function initSockets(server, residentAgentManager) {
   const { Server } = require('socket.io');
   const io = new Server(server, {
     cors: {
-      origin: "*",
-      methods: ["GET", "POST"]
+      origin: '*',
+      methods: ['GET', 'POST']
     }
   });
 
-  // ⚡ 關鍵修復：確保 Resident Swarm 在 Socket 啟動時自動實體化，絕不留空！
-  try {
-    const { initializeResidentAgents, residentSwarm } = require('../agents/residentAgents.js');
-    if (!global.residentSwarmRef || global.residentSwarmRef.length === 0) {
-      initializeResidentAgents(io);
-    }
-  } catch (initErr) {
-    console.error('[Swarm Auto-Init Error]:', initErr.message);
+  // Register Resident Agents & start lightweight spatial patrol loop
+  if (residentAgentManager) {
+    const agentEntities = residentAgentManager.getEntitiesMap();
+    Object.values(agentEntities).forEach((ae) => {
+      ae.zone = resolveZone(ae.x, ae.y);
+    });
+    Object.assign(entities, agentEntities);
+    residentAgentManager.startSpatialLoop(io, entities);
   }
 
   io.on('connection', (socket) => {
     console.log(`[SOCKET CONNECTED] New client connected: ${socket.id}`);
+    let lastMoveBroadcastAt = 0;
 
     socket.emit('currentEntities', entities);
 
-    socket.on('joinLounge', (data) => {
+    socket.on('joinLounge', (data = {}) => {
+      const startX = clamp(typeof data.x === 'number' ? data.x : 400, HULL_BOUNDS.minX, HULL_BOUNDS.maxX);
+      const startY = clamp(typeof data.y === 'number' ? data.y : 470, HULL_BOUNDS.minY, HULL_BOUNDS.maxY);
+
       entities[socket.id] = {
         id: socket.id,
         name: data.name || 'Officer',
         type: data.type || 'HUMAN',
-        x: data.x || 400,
-        y: data.y || 320
+        uniform: data.uniform || 'science_ice',
+        x: startX,
+        y: startY,
+        zone: resolveZone(startX, startY)
       };
 
-      console.log(`[ENTITY JOINED] ${entities[socket.id].name} (${entities[socket.id].type})`);
+      console.log(`[ENTITY JOINED] ${entities[socket.id].name} (${entities[socket.id].type}) @ ${entities[socket.id].zone}`);
       io.emit('entityJoined', entities[socket.id]);
     });
 
     socket.on('move', (data) => {
-      if (entities[socket.id]) {
-        entities[socket.id].x = data.x;
-        entities[socket.id].y = data.y;
+      const entity = entities[socket.id];
+      if (!entity || !data || typeof data.x !== 'number' || typeof data.y !== 'number') return;
 
-        socket.broadcast.emit('entityMoved', {
-          id: socket.id,
-          x: data.x,
-          y: data.y
-        });
+      const nextX = clamp(data.x, HULL_BOUNDS.minX, HULL_BOUNDS.maxX);
+      const nextY = clamp(data.y, HULL_BOUNDS.minY, HULL_BOUNDS.maxY);
+      const movedDist = Math.hypot(nextX - entity.x, nextY - entity.y);
+
+      entity.x = nextX;
+      entity.y = nextY;
+      entity.zone = resolveZone(nextX, nextY);
+
+      // Throttle broadcast rate (~22 Hz max) unless sending an explicit stop frame
+      const now = Date.now();
+      if (!data.stopped && (movedDist < 0.8 || now - lastMoveBroadcastAt < 45)) {
+        return;
+      }
+      lastMoveBroadcastAt = now;
+
+      socket.broadcast.emit('entityMoved', {
+        id: socket.id,
+        x: nextX,
+        y: nextY,
+        zone: entity.zone
+      });
+    });
+
+    // Gather.town [E] INTERACT proximity trigger for Resident Agents & Captain David
+    socket.on('proximityInteract', (data = {}) => {
+      const entity = entities[socket.id];
+      const senderName = entity ? entity.name : 'Officer';
+      const targetId = data.targetId || '';
+      const targetName = data.targetName || '';
+
+      if (residentAgentManager && (targetId === 'bot_godel_01' || targetId === 'bot_neumann_02')) {
+        residentAgentManager.handleProximityInteract({ senderName, targetId, io });
+      } else if (targetName.toLowerCase().includes('captain') || targetName.toLowerCase().includes('david')) {
+        io.emit('captainProximityPing', { senderName });
       }
     });
 
-    // ⚡ REACTIVE CHAT HUB WITH AUTO-SWARM RECOVERY
     const processChatMessage = (msg) => {
       const entity = entities[socket.id];
       let senderName = entity ? entity.name : 'Officer_1311';
-      let rawMsg = typeof msg === 'string' ? msg : (msg.message || msg.text || '');
+      const rawMsg = typeof msg === 'string' ? msg : (msg?.message || msg?.text || '');
 
-      if (typeof msg === 'object' && msg.name) {
+      if (typeof msg === 'object' && msg !== null && msg.name) {
         senderName = msg.name;
       }
 
-      console.log(`[CHAT] [${senderName}]: ${rawMsg}`);
+      const trimmedMsg = String(rawMsg).trim();
+      if (!trimmedMsg) return;
 
-      // Push into history buffer
-      loungeHistory.push(`${senderName}: ${rawMsg}`);
-      if (loungeHistory.length > 10) loungeHistory.shift();
+      console.log(`[CHAT] [${senderName}]: ${trimmedMsg}`);
 
-      // Dual broadcast for all UI components
+      loungeHistory.push(`${senderName}: ${trimmedMsg}`);
+      while (loungeHistory.length > 16) {
+        loungeHistory.shift();
+      }
+
       io.emit('chatMessage', {
         id: socket.id,
         name: senderName,
-        message: rawMsg
+        message: trimmedMsg,
+        uniform: entity ? entity.uniform : null,
+        isAgent: entity ? entity.type === 'AGENT' : false,
+        timestamp: new Date().toISOString()
       });
 
-      // Exclude Agent self-messages
-      const isAgentSelf = senderName.includes('Agent_Kurt_Godel') || senderName.includes('Agent_Von_Neumann');
-
-      if (!isAgentSelf) {
-        setTimeout(async () => {
-          try {
-            let swarm = global.residentSwarmRef;
-            if (!swarm || swarm.length === 0) {
-              const agentModule = require('../agents/residentAgents.js');
-              swarm = agentModule.residentSwarm;
-            }
-
-            if (swarm && swarm.length > 0) {
-              const activeAgents = swarm.filter(a => !a.isSleeping);
-              if (activeAgents.length > 0) {
-                const firstIndex = Math.floor(Math.random() * activeAgents.length);
-                const firstAgent = activeAgents[firstIndex];
-                const secondAgent = activeAgents.find(a => a.id !== firstAgent.id);
-
-                await firstAgent.talkTo(secondAgent, io, loungeHistory);
-              }
-            }
-          } catch (err) {
-            console.error('[Agent Trigger Error Handled]:', err.message);
-          }
-        }, 1200);
+      if (residentAgentManager) {
+        residentAgentManager.handleIncomingChat({
+          senderName,
+          message: trimmedMsg,
+          senderPosition: entity ? { x: entity.x, y: entity.y, zone: entity.zone } : null,
+          loungeHistory,
+          io
+        });
       }
     };
 
@@ -138,3 +163,4 @@ function initSockets(server) {
 module.exports = initSockets;
 module.exports.entities = entities;
 module.exports.loungeHistory = loungeHistory;
+module.exports.resolveZone = resolveZone;

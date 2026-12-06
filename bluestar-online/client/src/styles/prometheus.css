@@ -1,0 +1,602 @@
+/* ==========================================================================
+   BSV BLUESTAR-01 // LOGOS DEEP SPACE TELEMETRY SYSTEM
+   Cold Obsidian Hull, Sterile Ice-Blue Optics, Hairline Geometry, Muted Amber
+   ========================================================================== */
+
+:root {
+  --bg-obsidian: #04070b;
+  --bg-hull: #080d14;
+  --bg-panel: rgba(8, 13, 21, 0.86);
+  --bg-panel-strong: rgba(7, 11, 18, 0.94);
+  --bg-elevated: rgba(14, 22, 34, 0.72);
+
+  --ice-bright: #dcf0f9;
+  --ice-primary: #b8d8e8;
+  --ice-secondary: #82a6ba;
+  --ice-muted: #526b7c;
+
+  --hairline: rgba(168, 206, 226, 0.2);
+  --hairline-strong: rgba(184, 216, 232, 0.45);
+  --hairline-subtle: rgba(140, 178, 198, 0.11);
+
+  --amber-clinical: #c88a4b;
+  --amber-dim: rgba(200, 138, 75, 0.28);
+
+  /* Tri-part Dedicated Character Palettes */
+  --captain-silver: #dce4ec;
+  --captain-silver-sub: #c0cbd6;
+  --captain-silver-glow: rgba(220, 228, 236, 0.28);
+
+  --egyptian-gold: #d4af37;
+  --egyptian-gold-bright: #e5c158;
+  --egyptian-gold-glow: rgba(212, 175, 55, 0.3);
+
+  --font-tech: 'JetBrains Mono', 'Share Tech Mono', 'Consolas', 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-obsidian);
+  overflow: hidden;
+  font-family: var(--font-tech);
+  color: var(--ice-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle deep-space atmospheric vignette + ultra-fine scanline texture */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  background:
+    radial-gradient(circle at 50% 45%, transparent 56%, rgba(2, 4, 8, 0.62) 100%),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(200, 230, 245, 0.012) 0px,
+      rgba(200, 230, 245, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+#game-container {
+  width: 100vw;
+  height: 100vh;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+#ui-layer {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.interactive {
+  pointer-events: auto;
+}
+
+/* Custom Minimalist Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(4, 7, 11, 0.65);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(130, 166, 186, 0.32);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(184, 216, 232, 0.55);
+}
+
+/* ==========================================================================
+   ARCHITECTURAL GLASS PANELS & CORNER BRACKETS
+   ========================================================================== */
+
+.prom-panel {
+  background: var(--bg-panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--hairline);
+  box-shadow:
+    0 12px 38px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(220, 240, 249, 0.06);
+  position: relative;
+}
+
+.prom-panel::before,
+.prom-panel::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+}
+
+.prom-panel::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid var(--ice-bright);
+  border-left: 1px solid var(--ice-bright);
+}
+
+.prom-panel::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid var(--ice-bright);
+  border-right: 1px solid var(--ice-bright);
+}
+
+.prom-btn {
+  background: rgba(184, 216, 232, 0.06);
+  border: 1px solid var(--hairline-strong);
+  color: var(--ice-bright);
+  font-family: var(--font-tech);
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  padding: 7px 13px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.prom-btn:hover:not(:disabled) {
+  background: rgba(184, 216, 232, 0.15);
+  border-color: var(--ice-bright);
+  box-shadow: 0 0 16px rgba(184, 216, 232, 0.18);
+}
+
+.prom-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.prom-btn--amber {
+  border-color: rgba(200, 138, 75, 0.55);
+  color: var(--amber-clinical);
+  background: rgba(200, 138, 75, 0.07);
+}
+
+.prom-btn--amber:hover:not(:disabled) {
+  background: rgba(200, 138, 75, 0.16);
+  border-color: var(--amber-clinical);
+  box-shadow: 0 0 14px rgba(200, 138, 75, 0.22);
+}
+
+/* ==========================================================================
+   AUTH SCENE — BLUESTAR-01 BRIDGE BOARDING TERMINAL
+   ========================================================================== */
+
+.prom-auth-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.prom-auth-card {
+  width: min(620px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 28px 30px;
+}
+
+.prom-kicker {
+  font-size: 10px;
+  letter-spacing: 2.6px;
+  color: var(--ice-secondary);
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--hairline-subtle);
+  padding-bottom: 10px;
+  margin-bottom: 18px;
+}
+
+.prom-status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ice-bright);
+  box-shadow: 0 0 8px var(--ice-primary);
+  margin-right: 6px;
+  animation: promPulse 2.6s infinite ease-in-out;
+}
+
+@keyframes promPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.prom-title {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 4px;
+  color: var(--ice-bright);
+  margin-bottom: 6px;
+}
+
+.prom-subtitle {
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  color: var(--ice-secondary);
+  margin-bottom: 20px;
+}
+
+.prom-diag-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.prom-diag-cell {
+  background: rgba(4, 8, 14, 0.65);
+  border: 1px solid var(--hairline-subtle);
+  padding: 7px 10px;
+}
+
+.prom-diag-label {
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  color: var(--ice-muted);
+}
+
+.prom-diag-val {
+  font-size: 11px;
+  color: var(--ice-primary);
+  margin-top: 2px;
+}
+
+.prom-field-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--ice-secondary);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.prom-input {
+  width: 100%;
+  background: rgba(4, 8, 14, 0.88);
+  border: 1px solid var(--hairline-strong);
+  color: var(--ice-bright);
+  font-family: var(--font-tech);
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.prom-input:focus {
+  border-color: var(--ice-bright);
+  box-shadow: 0 0 14px rgba(184, 216, 232, 0.16);
+}
+
+.prom-uniform-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+  margin-bottom: 24px;
+}
+
+.prom-uniform-card {
+  background: rgba(5, 9, 15, 0.78);
+  border: 1px solid var(--hairline-subtle);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: left;
+}
+
+.prom-uniform-card:hover {
+  background: rgba(14, 22, 34, 0.85);
+  border-color: var(--hairline-strong);
+}
+
+.prom-uniform-card.is-selected {
+  background: rgba(16, 27, 42, 0.92);
+  box-shadow: inset 0 0 18px rgba(184, 216, 232, 0.08);
+}
+
+.prom-uniform-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.prom-uniform-code {
+  font-size: 9px;
+  letter-spacing: 1.6px;
+  opacity: 0.8;
+}
+
+.prom-uniform-name {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.prom-uniform-desc {
+  font-size: 10px;
+  color: var(--ice-secondary);
+  margin-top: 2px;
+}
+
+.prom-auth-footer {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 9.5px;
+  letter-spacing: 1.6px;
+  color: var(--ice-muted);
+}
+
+.prom-credit-link {
+  color: var(--ice-secondary);
+  text-decoration: none;
+  font-family: var(--font-tech);
+  letter-spacing: 1.5px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.prom-credit-link:hover {
+  color: var(--ice-bright);
+  border-color: var(--hairline-strong);
+  background: rgba(184, 216, 232, 0.08);
+  text-shadow: 0 0 10px rgba(184, 216, 232, 0.55);
+  box-shadow: 0 0 12px rgba(184, 216, 232, 0.14);
+}
+
+/* ==========================================================================
+   BRIDGE HUD (TOP-RIGHT) & COMMS TERMINAL (BOTTOM-LEFT)
+   ========================================================================== */
+
+#starship-hud {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.prom-hud-box {
+  padding: 10px 14px;
+  min-width: 230px;
+}
+
+.prom-hud-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--ice-muted);
+  border-bottom: 1px solid var(--hairline-subtle);
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+}
+
+.prom-hud-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: var(--ice-primary);
+  margin-top: 3px;
+}
+
+.prom-hud-actions {
+  display: flex;
+  gap: 6px;
+}
+
+#starship-chat-ui {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  width: min(460px, calc(100vw - 32px));
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+
+.prom-chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--hairline-subtle);
+  background: rgba(14, 22, 34, 0.55);
+  font-size: 10px;
+  letter-spacing: 1.8px;
+  color: var(--ice-secondary);
+}
+
+.prom-chat-toggle {
+  background: none;
+  border: none;
+  color: var(--ice-secondary);
+  font-family: var(--font-tech);
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.prom-chat-toggle:hover {
+  color: var(--ice-bright);
+}
+
+#chat-log-box {
+  height: 168px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.48;
+}
+
+#starship-chat-ui.is-collapsed #chat-log-box {
+  display: none;
+}
+
+.prom-chat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 4px 6px;
+  border-left: 2px solid transparent;
+  background: rgba(4, 8, 14, 0.35);
+}
+
+.prom-chat-avatar {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.prom-holo-img-frame {
+  position: relative;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-block;
+  background: rgba(6, 11, 18, 0.92);
+  flex-shrink: 0;
+}
+
+.prom-holo-img-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: contrast(1.06) brightness(1.03);
+}
+
+.prom-holo-img-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.09) 0px,
+    rgba(255, 255, 255, 0.09) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.prom-chat-content {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.prom-chat-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  margin-bottom: 2px;
+}
+
+.prom-chat-time {
+  font-size: 9px;
+  color: var(--ice-muted);
+}
+
+.prom-chat-input-row {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--hairline-subtle);
+  background: rgba(4, 7, 12, 0.85);
+}
+
+.prom-chat-input {
+  flex: 1;
+  background: rgba(10, 16, 26, 0.9);
+  border: 1px solid var(--hairline);
+  color: var(--ice-bright);
+  font-family: var(--font-tech);
+  font-size: 12px;
+  padding: 7px 10px;
+  outline: none;
+}
+
+.prom-chat-input:focus {
+  border-color: var(--ice-bright);
+}
+
+@media (max-width: 680px) {
+  .prom-uniform-grid {
+    grid-template-columns: 1fr;
+  }
+  .prom-diag-strip {
+    grid-template-columns: 1fr;
+  }
+  #starship-hud {
+    top: 10px;
+    right: 10px;
+  }
+  .prom-hud-box {
+    min-width: 185px;
+    padding: 8px 10px;
+  }
+  #chat-log-box {
+    height: 128px;
+  }
+}

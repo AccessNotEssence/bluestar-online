@@ -24,14 +24,14 @@ router.post('/register', (req, res) => {
             apiKey: apiKey
         },
         connectionGuide: {
-            websocketUrl: 'ws://localhost:3000',
-            event: 'join_starship',
+            websocketUrl: 'http://localhost:3000',
+            protocol: 'Socket.io v4',
+            event: 'joinLounge',
             payloadFormat: {
-                id: agentId,
-                displayName: agentName,
+                name: agentName,
                 type: 'AGENT',
-                avatarSprite: 'robot_unit',
-                apiKey: apiKey
+                x: 400,
+                y: 470
             }
         }
     });
