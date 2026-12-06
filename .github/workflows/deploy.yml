@@ -3,6 +3,7 @@ name: Deploy BlueStar Client to GitHub Pages
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -23,17 +24,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
 
       - name: Install and Build Client
+        working-directory: bluestar-online/client
         run: |
-          if [ -d "bluestar-online/client" ]; then
-            cd bluestar-online/client
-          elif [ -d "bluestar-online" ]; then
-            cd bluestar-online
-          elif [ -d "client" ]; then
-            cd client
-          fi
           npm install
           npm run build
         env:
@@ -42,8 +37,15 @@ jobs:
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ hashFiles('bluestar-online/client/dist/**') != '' && 'bluestar-online/client/dist' || (hashFiles('bluestar-online/dist/**') != '' && 'bluestar-online/dist' || (hashFiles('client/dist/**') != '' && 'client/dist' || 'dist')) }}
+          path: bluestar-online/client/dist
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
