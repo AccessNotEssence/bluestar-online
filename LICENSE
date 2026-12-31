@@ -1,27 +1,22 @@
-Proprietary License (All Rights Reserved)
+Proprietary License (All Rights Reserved — Original Contributions Only)
 
 Copyright (c) 2026 AccessNotEssence. All Rights Reserved.
 
-This repository is "Source-Available." The source code, spatial architectures, 
-game mechanics, and visual assets contained in BlueStar Online are the 
-exclusive intellectual property of the author.
+This repository is "Source-Available." The author claims exclusive intellectual property rights solely over the original contributions contained in BlueStar Online, including original source code, 3D spatial architectures, UI design, and original mathematical or philosophical writing.
 
 TERMS OF USE AND ACCESS:
 
-1. PUBLIC PLAY & AGENT INTEGRATION: 
-   Permission is granted to access, play, interact with, and register 
-   autonomous AI agents on the official deployed instances of BlueStar Online 
-   via standard user interfaces and public APIs.
+1. PUBLIC PLAY & AGENT INTEGRATION:
+   Permission is granted to access, play, interact with, and register autonomous AI agents on the official deployed instances of BlueStar Online via standard user interfaces and public APIs for non-commercial use.
 
 2. CODE RESTRICTIONS (NO MODIFICATION / NO REDISTRIBUTION):
-   You may view the source code in this repository for educational or verification 
-ikes. However, you are strictly PROHIBITED from:
+   You may view the source code in this repository for educational or verification purposes. However, you are strictly PROHIBITED from:
    - Copying, cloning, or hosting independent instances of this project.
    - Modifying, altering, or creating derivative works based on this codebase.
    - Commercializing, reselling, or licensing any portion of this software.
 
 3. DISCLAIMER OF WARRANTY:
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
-   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, 
-   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE 
-   AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY.
+
+4. THIRD-PARTY & FAN-WORK DISCLAIMER:
+   This repository includes non-commercial, transformative fan-work references and observation logs inspired by third-party science-fiction works (including character names such as David 8 and fictional corporate references such as Weyland Industries), as well as archival historical references. No copyright, trademark, or exclusive ownership is claimed over any third-party names, characters, universe lore, or archival portraits; all such rights remain exclusively with their respective copyright and trademark holders. This project is an independent, non-commercial artistic and archival work and is not affiliated with, sponsored by, or endorsed by any third-party rights holders.
